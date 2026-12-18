@@ -1,0 +1,107 @@
+name: Mobile app
+
+# Builds the offline phone app from web/ and checks it on every change:
+#   web      - bundle builds, loads nothing from the network
+#   android  - debug APK compiles (artifact: android-debug-apk)
+#   ios      - simulator app compiles, unsigned (artifact: ios-simulator-app)
+#   screens  - store screenshots at every size, pushed to the store-screenshots branch
+# Signed store builds are not made here: they need Bruno's signing keys (see store/STORE-RELEASE.md).
+on:
+  pull_request:
+    paths: ['web/**', 'mobile/**', 'store/**', '.github/workflows/mobile.yml']
+  push:
+    branches: [main]
+    paths: ['web/**', 'mobile/**', 'store/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npm run build:web
+      - run: npm test
+      - name: Listing text within store limits
+        working-directory: .
+        run: python3 store/check_listing.py
+
+  android:
+    needs: web
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ hashFiles('mobile/android/**/*.gradle*', 'mobile/android/gradle/wrapper/gradle-wrapper.properties') }}
+      - run: npm ci && npm run build:web && npx cap sync android
+      - run: ./gradlew --no-daemon assembleDebug
+        working-directory: mobile/android
+      - uses: actions/upload-artifact@v4
+        with: { name: android-debug-apk, path: mobile/android/app/build/outputs/apk/debug/*.apk, retention-days: 14 }
+
+  ios:
+    needs: web
+    runs-on: macos-15
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci && npm run build:web && npx cap sync ios
+      - name: Compile for the iOS simulator (unsigned)
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -40
+          test -d "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          cd "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator" && zip -qr "$RUNNER_TEMP/App-simulator.zip" App.app
+      - uses: actions/upload-artifact@v4
+        with: { name: ios-simulator-app, path: '${{ runner.temp }}/App-simulator.zip', retention-days: 14 }
+
+  screens:
+    needs: web
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: cd mobile && npm ci && npm run build:web
+      - run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright@1 >/dev/null
+          npx playwright install --with-deps chromium
+      - run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node store/screenshots/capture.mjs mobile/www out
+      - run: python3 -m pip install -q pillow && python3 store/feature_graphic.py out/play-feature-graphic.png
+      - run: python3 store/screenshots/check_sizes.py out
+      - uses: actions/upload-artifact@v4
+        with: { name: store-screenshots, path: out, retention-days: 30 }
+      - name: Publish to the store-screenshots branch
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          cd out
+          git init -q -b store-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          echo "From ${GITHUB_SHA} (run ${GITHUB_RUN_ID})" > SOURCE.txt
+          git add -A && git commit -qm "Store screenshots $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" store-screenshots

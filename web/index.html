@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova: free business simulator | B&amp;B Global Services</title>
+<meta name="description" content="Test a business idea on paper before you spend money. See month-by-month cash, your first profitable month, the worst case and what moves the result. Free, no sign-up, runs in your browser.">
+<meta property="og:title" content="Prova: free business simulator">
+<meta property="og:description" content="See if a business idea makes money before you spend any. Month-by-month cash, worst and best case, and 1,000 simulated runs.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#06110d">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=0aea4bd8b6">
+<link rel="stylesheet" href="/cases.css?v=0aea4bd8b6">
+</head>
+<body>
+<nav class="nav" aria-label="Main">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Prova home"><span class="mark" aria-hidden="true">P</span><span><b>Prova</b><small>Business simulator</small></span></a>
+    <div class="links">
+      <a href="#sim">Simulator</a><a href="#cases">Cases</a><a href="#decide">Make the call</a><a href="#drivers">What moves it</a><a href="#monthly">Month by month</a><a href="#how">How it works</a>
+    </div>
+    <button type="button" class="iconbtn" id="theme" aria-label="Switch light or dark mode" title="Light or dark mode"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <button type="button" class="primary" id="share">Share this run</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><i></i>Free, no sign-up, runs in your browser</span>
+    <h1>Will your business make money?<br>Find out before you spend any.</h1>
+    <p class="sub">Put in your price, your leads and your costs. Prova shows your cash month by month, the worst case, and the one number you most need to prove.</p>
+    <div class="pickrow"><span>Start from an example</span><div class="pills" id="pills" role="group" aria-label="Example business"></div></div>
+    <p class="blurb" id="blurb"></p>
+    <div class="result" aria-live="polite">
+      <p class="finding" id="finding"></p>
+      <div class="figs" id="figs"></div>
+    </div>
+    <div class="steps">
+      <div><b>1</b><span>Pick the example closest to your idea, or start from scratch.</span></div>
+      <div><b>2</b><span>Change the numbers on the left to your own. Everything updates as you type.</span></div>
+      <div><b>3</b><span>Read the cash curve, stress-test the big calls, and share the run.</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap"><div class="status" id="status"></div></div>
+
+<section id="sim"><div class="wrap main">
+  <form class="card inputs" id="inputs" autocomplete="off" aria-label="Your numbers"></form>
+  <div>
+    <div class="card">
+      <div class="head"><h2>Your next months</h2></div>
+      <div class="seg" role="group" aria-label="Chart shows">
+        <button type="button" data-m="cash" aria-pressed="true">Cash in the bank</button>
+        <button type="button" data-m="revenue" aria-pressed="false">Revenue</button>
+        <button type="button" data-m="active" aria-pressed="false">Customers</button>
+        <button type="button" data-m="hours" aria-pressed="false">Your hours</button>
+      </div>
+      <div class="fig"><svg id="chart" role="img" aria-label="Chart of the simulation over the months"></svg></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h3>Worst, base and best case</h3>
+      <div class="scroll"><table id="scen"></table></div>
+      <p class="small" style="margin:10px 0 0">The worst and best case move six numbers at once: conversion, leads, cost per lead, churn, price and fixed costs. The 1,000 runs mix those numbers at random, most often near your base. They show a range of outcomes, not real-world odds.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="cases"><div class="wrap"><div class="card cr" id="caseRoom"></div></div></section>
+
+<section id="decide"><div class="wrap"><div class="card">
+  <h2>Make the call</h2>
+  <p class="lead">Five decisions every new business faces. Pick your answer first, then see what every option does to revenue and cash. Partners can each play and compare.</p>
+  <div class="whoRow"><div class="fld"><label for="who">Who is deciding</label><select id="who"><option>You</option><option>Partner</option><option>Investor</option></select></div><button type="button" id="resetCalls">Clear these answers</button></div>
+  <div class="cards" id="cards"></div>
+  <div class="profile" id="profile"></div>
+</div></div></section>
+
+<section id="drivers"><div class="wrap two">
+  <div class="card">
+    <h2>What moves the result</h2>
+    <p class="lead">Each number nudged 20% down (red) and up (green). The longest bar is the number to prove with real customers before you spend.</p>
+    <div class="bars" id="bars"></div>
+  </div>
+  <div class="card">
+    <h2>Hit a target</h2>
+    <p class="lead">How many leads a month you'd need, at today's conversion, to reach a revenue level by a given month.</p>
+    <div class="inline"><div class="fld"><label for="tMrr">Revenue that month</label><div class="u"><input id="tMrr" type="number" min="0" step="100" inputmode="decimal"><span class="unit" id="tUnit">€</span></div></div><div class="fld"><label for="tMonth">By month</label><input id="tMonth" type="number" min="1" max="60" step="1" inputmode="numeric"></div></div>
+    <p class="big" id="tOut"></p><p class="small" id="tNote"></p>
+  </div>
+</div></section>
+
+<section id="monthly"><div class="wrap"><div class="card">
+  <div class="head"><h2>Month by month, base case</h2><button type="button" id="copyCsv">Copy table</button></div>
+  <p class="lead">Revenue is what you earned that month. Cash in is what arrived: prepaid offers arrive early, late payers arrive later, and the gap shows as money still owed to you.</p>
+  <div class="months scroll"><table id="months"></table></div>
+</div></div></section>
+
+<section id="how"><div class="wrap two">
+  <div class="card">
+    <h2>Save and share</h2>
+    <p class="lead">Share this run copies a link with all your numbers inside it. Nothing is stored on our side: the numbers live in the link and in this browser.</p>
+    <div class="inline"><button type="button" class="primary" id="copyLink">Copy share link</button><button type="button" id="copyMemo">Copy summary</button><button type="button" id="copyJson">Copy inputs</button><button type="button" id="loadJson">Load pasted inputs</button></div>
+    <p class="msg" id="jsonMsg" role="status"></p>
+    <label for="paste" class="small">Paste saved inputs here</label>
+    <textarea id="paste" spellcheck="false"></textarea>
+  </div>
+  <div class="card how">
+    <h2>How it works</h2>
+    <ol>
+      <li>Each month, new customers = leads × conversion. Paid leads come from your marketing budget divided by the cost per lead.</li>
+      <li>Subscribers stay until they churn. One-time buyers pay once; a follow-on sale can come later.</li>
+      <li>Revenue counts price, usage and follow-on sales. Cash in follows your payment terms, so a prepaid offer arrives early and slow payers arrive late.</li>
+      <li>Costs are paid in the month they happen. Investor money and loans add cash; loan payments take it away.</li>
+    </ol>
+    <p class="small">Amounts exclude VAT and tax. Your own time isn't costed unless you add it to fixed costs. Customers are averages, so 2.5 means between two and three.</p>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <div>
+    <a class="brand" href="/" aria-label="Prova home"><span class="mark" aria-hidden="true">P</span><span><b>Prova</b><small>Business simulator</small></span></a>
+    <p style="margin-top:14px">Made by <a href="https://bnbglobal.net" rel="noopener">B&amp;B Global Services</a>. Prova gives estimates from the numbers you enter. It is not financial, tax or investment advice, and it has not been checked against real outcomes.</p>
+  </div>
+  <div>
+    <p><b style="color:var(--ink)">Your data stays with you.</b> No sign-up, no tracking. Your inputs are kept only in this browser and in links you choose to share.</p>
+    <p class="small">The example businesses use made-up round numbers to show how the model works.</p>
+    <p class="small"><a href="/privacy">Privacy</a> · <a href="/support">Help and contact</a></p>
+  </div>
+</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/engine.js?v=0aea4bd8b6"></script>
+<script src="/presets.js?v=0aea4bd8b6"></script>
+<script src="/cases.js?v=0aea4bd8b6"></script>
+<script src="/cases-ui.js?v=0aea4bd8b6"></script>
+<script src="/cases-mount.js?v=0aea4bd8b6"></script>
+<script src="/app.js?v=0aea4bd8b6"></script>
+</body>
+</html>

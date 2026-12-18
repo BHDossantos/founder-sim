@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Prova</string>
+    <string name="title_activity_main">Prova</string>
+    <string name="package_name">net.bnbglobal.prova</string>
+    <string name="custom_url_scheme">net.bnbglobal.prova</string>
+</resources>

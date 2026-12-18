@@ -1,0 +1,1 @@
+Prova needs no account and no network connection. Open the app and it loads an example business with results already shown. Tap another example under "Start from an example", or change any of the numbers you put in, and every chart updates. Scroll down for Case room, Make the call, What moves the result and the month-by-month table. Everything is stored only on the device.

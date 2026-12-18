@@ -1,0 +1,8 @@
+[
+  { "name": "01-will-it-make-money", "actions": [] },
+  { "name": "02-cash-month-by-month", "actions": [{ "click": "[data-k=course]" }, { "scroll": "#sim" }] },
+  { "name": "03-case-room", "actions": [{ "scroll": "#cases" }] },
+  { "name": "04-make-the-call", "actions": [{ "scroll": "#decide" }] },
+  { "name": "05-what-moves-it", "actions": [{ "click": "[data-k=consulting]" }, { "scroll": "#drivers" }] },
+  { "name": "06-month-by-month", "actions": [{ "scroll": "#monthly" }] }
+]
