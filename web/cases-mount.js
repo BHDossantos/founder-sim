@@ -1,0 +1,2 @@
+// Mounts the case room on the public page. Reads the simulator's current numbers from what app.js saves in this browser.
+if (typeof PROVA_CASE_UI !== 'undefined') PROVA_CASE_UI.mount({ root: document.querySelector('#caseRoom'), storageKey: 'prova-public-cases-v1', getInputs: () => { try { const s = JSON.parse(localStorage.getItem('prova-public-run-v1') || 'null'); return s && s.p; } catch (e) { return null; } } });

@@ -1,0 +1,9 @@
+{
+  "source": "../web",
+  "entry": "index.html",
+  "files": ["index.html", "app.js", "engine.js", "presets.js", "cases.js", "cases-ui.js", "cases-mount.js", "styles.css", "cases.css", "favicon.svg", "privacy.html", "support.html"],
+  "fonts": [
+    { "pkg": "@fontsource/inter", "weights": ["400", "500", "600"] },
+    { "pkg": "@fontsource/space-grotesk", "weights": ["500", "600"] }
+  ]
+}

@@ -1,0 +1,29 @@
+# One command per store once Bruno's keys are in place (see ../STORE-RELEASE.md).
+default_platform(:ios)
+
+platform :ios do
+  lane :metadata do
+    deliver(
+      app_identifier: "net.bnbglobal.prova",
+      metadata_path: "./fastlane/metadata",
+      screenshots_path: "./fastlane/screenshots",
+      api_key_path: ENV.fetch("ASC_API_KEY_JSON"),
+      skip_binary_upload: true,
+      overwrite_screenshots: true,
+      submit_for_review: false,
+      force: true,
+      run_precheck_before_submit: false
+    )
+  end
+end
+
+platform :android do
+  lane :metadata do
+    supply(
+      package_name: "net.bnbglobal.prova",
+      metadata_path: "./fastlane/metadata/android",
+      json_key: ENV.fetch("PLAY_SERVICE_ACCOUNT_JSON"),
+      skip_upload_apk: true, skip_upload_aab: true, skip_upload_changelogs: true
+    )
+  end
+end
