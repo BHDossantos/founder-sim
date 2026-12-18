@@ -7,7 +7,8 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 
-const [www, out] = process.argv.slice(2);
+const [wwwArg, out] = process.argv.slice(2);
+const www = path.resolve(wwwArg);
 const shots = JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "shots.json"), "utf8"));
 const sizes = {
   "ios-6.9": { width: 440, height: 956, scale: 3 },
@@ -34,7 +35,8 @@ for (const [set, s] of Object.entries(sizes)) {
     const external = [];
     page.on("request", (r) => { if (!r.url().startsWith(base) && !r.url().startsWith("data:")) external.push(r.url()); });
     if (shot.storage) await page.addInitScript((st) => { for (const [k, v] of Object.entries(st)) localStorage.setItem(k, v); }, shot.storage);
-    await page.goto(base + "/" + (shot.page || "index.html"), { waitUntil: "networkidle" });
+    const resp = await page.goto(base + "/" + (shot.page || "index.html"), { waitUntil: "networkidle" });
+    if (!resp || !resp.ok()) throw new Error(`${shot.name}: page did not load (${resp && resp.status()})`);
     for (const a of shot.actions || []) {
       if (a.click) await page.click(a.click);
       if (a.open) await page.$eval(a.open, (el) => { el.open = true; });
