@@ -87,10 +87,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - run: cd mobile && npm ci && npm run build:web
-      - run: |
-          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright@1 >/dev/null
+      - name: Install Playwright next to the capture script (ESM ignores NODE_PATH)
+        working-directory: store/screenshots
+        run: |
+          npm i --no-save --no-package-lock playwright@1 >/dev/null
           npx playwright install --with-deps chromium
-      - run: NODE_PATH="$RUNNER_TEMP/pw/node_modules" node store/screenshots/capture.mjs mobile/www out
+      - run: node store/screenshots/capture.mjs mobile/www out
       - run: python3 -m pip install -q pillow && python3 store/feature_graphic.py out/play-feature-graphic.png
       - run: python3 store/screenshots/check_sizes.py out
       - uses: actions/upload-artifact@v4
