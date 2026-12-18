@@ -1,0 +1,107 @@
+name: Store release build
+
+# Signed builds for TestFlight and Google Play internal testing. Run by hand (Actions > Store release build).
+# Needs these repository secrets, added once by the account owner (see store/STORE-RELEASE.md):
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8         App Store Connect API key (Admin or App Manager)
+#   APPLE_TEAM_ID                                 10-character Apple team ID
+#   PLAY_SERVICE_ACCOUNT_JSON                     Google Play service account with release rights
+#   ANDROID_UPLOAD_KEYSTORE_BASE64, ANDROID_UPLOAD_KEYSTORE_PASSWORD, ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD
+# Nothing here submits for review: builds land in TestFlight and in Play's internal testing track only.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Which store
+        type: choice
+        options: [both, ios, android]
+        default: both
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: inputs.platform != 'ios'
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    env:
+      HAS_KEYS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 != '' && secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+    steps:
+      - name: Stop if the signing secrets are missing
+        if: env.HAS_KEYS != 'true'
+        run: echo "::error::Add the Android upload keystore and Play service account secrets first (store/STORE-RELEASE.md)" && exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm run build:web && npm test && npx cap sync android
+      - name: Signed release bundle (AAB), version code = run number
+        working-directory: mobile/android
+        env:
+          KS_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          ./gradlew --no-daemon bundleRelease \
+            -PversionCode=${{ github.run_number }} \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.jks" \
+            -Pandroid.injected.signing.store.password="$KS_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+          rm -f "$RUNNER_TEMP/upload.jks"
+      - name: Upload to Play internal testing
+        working-directory: .
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          printf '%s' "$PLAY_JSON" > "$RUNNER_TEMP/play.json"
+          gem install fastlane -N >/dev/null
+          APP_ID=$(node -p "require('./mobile/capacitor.config.json').appId")
+          fastlane run upload_to_play_store package_name:"$APP_ID" track:internal release_status:draft \
+            aab:"mobile/android/app/build/outputs/bundle/release/app-release.aab" \
+            json_key:"$RUNNER_TEMP/play.json" skip_upload_metadata:true skip_upload_images:true skip_upload_screenshots:true
+          rm -f "$RUNNER_TEMP/play.json"
+
+  ios:
+    if: inputs.platform != 'android'
+    runs-on: macos-15
+    defaults: { run: { working-directory: mobile } }
+    env:
+      HAS_KEYS: ${{ secrets.ASC_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - name: Stop if the App Store Connect key is missing
+        if: env.HAS_KEYS != 'true'
+        run: echo "::error::Add the App Store Connect API key secrets first (store/STORE-RELEASE.md)" && exit 1
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci && npm run build:web && npm test && npx cap sync ios
+      - name: Archive and upload to TestFlight (Apple-managed signing via the API key)
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_$KEY_ID.p8"; printf '%s' "$P8" > "$KEY"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            "${AUTH[@]}" archive | tail -20
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}" | tail -20
+          rm -f "$KEY"

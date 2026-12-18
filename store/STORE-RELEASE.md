@@ -49,3 +49,21 @@ PLAY_SERVICE_ACCOUNT_JSON=/path/to/play.json fastlane android metadata
 
 Play phone screenshots (`/tmp/shots/play-phone/`) and the feature graphic go in
 `metadata/android/en-US/images/phoneScreenshots/` and `.../images/featureGraphic.png` before `supply`.
+
+## Signed builds from GitHub (no Mac needed)
+
+`.github/workflows/release.yml` ("Store release build", run by hand from the Actions tab) makes a signed
+build and puts it in **TestFlight** and in **Play internal testing**. It never submits for review.
+Each run's number becomes the build number, so every run uploads a new build.
+
+Repository secrets it needs, added once (Settings > Secrets and variables > Actions):
+
+| Secret | Where it comes from |
+|---|---|
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8` | App Store Connect > Users and Access > Integrations > App Store Connect API: new key with Admin role; paste the whole .p8 file as `ASC_KEY_P8` |
+| `APPLE_TEAM_ID` | developer.apple.com > Membership details |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Play Console > Setup > API access: service account with Release permission on this app; paste the JSON key |
+| `ANDROID_UPLOAD_KEYSTORE_BASE64` + `_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD` | An upload key made once with `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`, then `base64 -i upload.jks`. Keep the .jks file somewhere safe; Play App Signing holds the real app key. |
+
+Google only accepts API uploads after the first build of a new app has been uploaded once by hand in
+Play Console, so the very first Android bundle goes in through the website (download it from the run).
