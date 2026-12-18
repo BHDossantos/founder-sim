@@ -30,7 +30,7 @@ const report = [];
 for (const [set, s] of Object.entries(sizes)) {
   fs.mkdirSync(path.join(out, set), { recursive: true });
   for (const shot of shots) {
-    const ctx = await browser.newContext({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale, isMobile: set !== "ipad-13", hasTouch: true, locale: shot.locale || "en-US" });
+    const ctx = await browser.newContext({ viewport: { width: s.width, height: s.height }, deviceScaleFactor: s.scale, isMobile: set !== "ipad-13", hasTouch: true, locale: shot.locale || "en-US", reducedMotion: "reduce" });
     const page = await ctx.newPage();
     const external = [];
     page.on("request", (r) => { if (!r.url().startsWith(base) && !r.url().startsWith("data:")) external.push(r.url()); });
@@ -40,11 +40,20 @@ for (const [set, s] of Object.entries(sizes)) {
     for (const a of shot.actions || []) {
       if (a.click) await page.click(a.click);
       if (a.open) await page.$eval(a.open, (el) => { el.open = true; });
-      if (a.scroll) await page.$eval(a.scroll, (el) => el.scrollIntoView({ block: "start" }));
-      if (a.scrollBy) await page.evaluate((y) => window.scrollBy(0, y), a.scrollBy);
+      if (a.scroll) await page.$eval(a.scroll, (el) => {
+        // Jump (no smooth scroll), then move down past any sticky header so it doesn't cover the section title.
+        document.documentElement.style.scrollBehavior = "auto";
+        el.scrollIntoView({ block: "start", behavior: "instant" });
+        const bar = [...document.querySelectorAll("body *")].find((n) => {
+          const cs = getComputedStyle(n); const r = n.getBoundingClientRect();
+          return (cs.position === "sticky" || cs.position === "fixed") && r.top <= 1 && r.height > 0 && r.height < 160 && r.width > innerWidth * 0.8;
+        });
+        if (bar) window.scrollBy({ top: -(bar.getBoundingClientRect().height + 12), behavior: "instant" });
+      });
+      if (a.scrollBy) await page.evaluate((y) => window.scrollBy({ top: y, behavior: "instant" }), a.scrollBy);
       if (a.wait) await page.waitForTimeout(a.wait);
     }
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(800);
     const file = path.join(out, set, `${shot.name}.png`);
     await page.screenshot({ path: file });
     report.push({ set, shot: shot.name, external });
